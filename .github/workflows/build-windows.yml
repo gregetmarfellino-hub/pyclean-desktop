@@ -17,15 +17,23 @@ jobs:
       - name: Checkout PyClean Desktop
         uses: actions/checkout@v4
 
-      - name: Install Qt (no Qt account required)
-        uses: jurplel/install-qt-action@v4
+      - name: Set up Python for Qt installer
+        uses: actions/setup-python@v5
         with:
-          version: '6.11.2'
-          host: windows
-          target: desktop
-          arch: win64_msvc2022_64
-          modules: 'qthttpserver qtwebsockets'
-          cache: 'false'
+          python-version: '3.12'
+
+      # Qt 6.11 changed its Windows repository layout; use upstream fix #1000.
+      - name: Install Qt 6.11.2 and HTTP Server modules
+        shell: pwsh
+        run: |
+          python -m pip install "aqtinstall @ git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m aqt install-qt windows desktop 6.11.2 win64_msvc2022_64 --outputdir "$env:GITHUB_WORKSPACE/Qt" --modules qthttpserver qtwebsockets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $qt = "$env:GITHUB_WORKSPACE/Qt/6.11.2/msvc2022_64"
+          if (-not (Test-Path "$qt/bin/windeployqt.exe")) { throw "Qt deployment tool not found" }
+          "QT_ROOT_DIR=$qt" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "$qt/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Configure CMake
         shell: pwsh
