@@ -20,7 +20,7 @@ jobs:
       - name: Install Qt (no Qt account required)
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.3'
+          version: '6.11.2'
           host: windows
           target: desktop
           arch: win64_msvc2022_64
